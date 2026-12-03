@@ -1,0 +1,21 @@
+# Dependencias y artefactos de compilación
+node_modules
+**/node_modules
+frontend/.next
+**/.next
+*.tsbuildinfo
+
+# Secretos y variables de entorno
+.env
+.env.local
+.env.*.local
+
+# Datos fuente pesados (se cargan desde la app, no viajan en la imagen)
+BD DEL INE
+.tmp
+
+# Git, logs y sistema
+.git
+*.log
+.DS_Store
+Thumbs.db

@@ -43,6 +43,9 @@ Observatorio analítico del comercio exterior boliviano construido sobre los mic
 │   └── scripts/               # Creación de vistas y refresco
 │
 ├── docs/                      # Arquitectura, modelo y normalización
+├── Dockerfile                 # Imagen única: API Express + frontend Next.js
+├── docker-compose.yml         # Orquestación: app + PostgreSQL 18
+├── .dockerignore
 ├── .env                       # Variables de entorno (raíz, fuera del código)
 ├── .env.example
 └── package.json               # Dependencias y orquestación
@@ -70,6 +73,46 @@ CORS_ORIGIN="http://localhost:3000"
 - Node.js 20 o superior.
 - PostgreSQL 14 o superior con una base vacía.
 - Los archivos Excel del INE (no se distribuyen con el repositorio).
+
+## Docker
+
+Es la forma más sencilla de correr el sistema en otra máquina: **solo requiere
+Docker**, sin instalar Node ni PostgreSQL.
+
+```bash
+docker compose up --build
+```
+
+| Servicio | URL / acceso |
+| --- | --- |
+| Interfaz | http://localhost:3000 |
+| API | http://localhost:4000 |
+| PostgreSQL 18 | interna, en el volumen `geodata_pgdata` |
+
+Al arrancar, el contenedor crea el esquema (Prisma), las vistas auxiliares y
+los centroides de los países del mapa. La base **nace vacía**; hay dos formas
+de cargar los microdatos del INE:
+
+```bash
+# A) Desde la interfaz: http://localhost:3000/importar
+# B) Montando la carpeta de datos (ver el volumen comentado en
+#    docker-compose.yml) y ejecutando el ETL masivo:
+docker compose exec app npm run import:all
+```
+
+Después de cargar datos, refresca las coordenadas del mapa y el resumen anual:
+
+```bash
+docker compose exec app npm run db:enrich
+```
+
+Comandos útiles:
+
+```bash
+docker compose logs -f app    # seguimiento en vivo de API + frontend
+docker compose down           # detener (los datos persisten en el volumen)
+docker compose down -v        # detener y borrar la base de datos
+```
 
 ## Puesta en marcha
 

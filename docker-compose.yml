@@ -1,0 +1,54 @@
+# GEODATA — orquestación con Docker
+#
+#   docker compose up --build
+#
+# Interfaz: http://localhost:3000   ·   API: http://localhost:4000
+# Los datos se guardan en el volumen `pgdata`; para reiniciar de cero:
+#   docker compose down -v
+
+name: geodata
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: comex_bolivia
+    volumes:
+      # PostgreSQL 18+ guarda los datos en /var/lib/postgresql/<versión>
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d comex_bolivia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Si quieres inspeccionar la BD desde tu PostgreSQL local, publica el puerto
+    # (ojo: no puede coincidir con una instancia local ya en uso):
+    # ports:
+    #   - "5432:5432"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/comex_bolivia?schema=public
+      BACKEND_PORT: "4000"
+      BACKEND_URL: http://localhost:4000
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "3000:3000"
+      - "4000:4000"
+    # Para cargar la base del INE desde la línea de comandos, monta la carpeta
+    # de datos y ejecuta `docker compose exec app npm run import:all`:
+    # volumes:
+    #   - ./BD DEL INE:/app/BD DEL INE:ro
+
+volumes:
+  pgdata:
