@@ -9,8 +9,6 @@ const EXPORT_DIR = path.join(ROOT, "EXPORTACIONES");
 const IMPORT_DIR = path.join(ROOT, "IMPORTACIONES");
 
 const SKIP = new Set([
-  "Exportaciones 1993.xlsx", // archivo diccionario, sin microdatos
-  "EXPORTACIONES 2020.xlsx", // resumen pivotado, no microdatos
   "IMPORTACIONES_2018.xlsx", // archivo vacío
 ]);
 

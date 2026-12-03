@@ -415,13 +415,20 @@ export async function previewExcel(filePath: string): Promise<Detection> {
     styles: "ignore",
     worksheets: "emit",
   });
+
+  // Recorre TODAS las hojas: algunos libros del INE traen primero un
+  // diccionario o un resumen pivotado y los microdatos en la segunda hoja
+  // (p. ej. "exp_1993" o "exp_2020"). Solo se recurre a la pista del nombre
+  // cuando ninguna hoja contiene una cabecera reconocible.
+  let firstSheet = "";
   for await (const worksheet of reader) {
+    if (!firstSheet) firstSheet = (worksheet as SheetLike).name ?? "Hoja";
     const found = await findHeader(worksheet, fileName);
     if (found) return { ...found.header.detection, confidence: found.header.detection.confidence };
-    if (hint) {
-      // No hay cabecera reconocible; devolver la pista del nombre.
-      return detectFromHeaders([], hint, { headerRow: 0, sheetName: (worksheet as SheetLike).name ?? "Hoja" });
-    }
+  }
+
+  if (hint) {
+    return detectFromHeaders([], hint, { headerRow: 0, sheetName: firstSheet });
   }
   throw new Error("El archivo no contiene hojas legibles.");
 }
