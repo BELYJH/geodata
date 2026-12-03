@@ -21,6 +21,12 @@ const nextConfig: NextConfig = {
   env: {
     BACKEND_URL: backendUrl,
   },
+  experimental: {
+    // El proxy interno de Next recorta los cuerpos de petición a 10 MB por
+    // defecto, lo que rompía la subida de Excel grandes (2017: 11,5 MB,
+    // 2024: 15,6 MB). Se eleva al mismo límite que acepta el backend (600 MB).
+    middlewareClientMaxBodySize: "600mb",
+  },
   async rewrites() {
     return [
       {
