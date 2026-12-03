@@ -1,0 +1,383 @@
+// COMEX Bolivia — Modelo relacional normalizado (3FN)
+// Fuente: Instituto Nacional de Estadística (INE) — comercio exterior
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────
+// DIMENSIONES COMPARTIDAS
+// ─────────────────────────────────────────────────────────────
+
+model DataSource {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(20)
+  name        String   @db.VarChar(120)
+  institution String   @db.VarChar(160)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+  batches       ImportBatch[]
+
+  @@map("data_source")
+}
+
+model Period {
+  year  Int @map("year")
+  month Int @map("month")
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@id([year, month])
+  @@map("period")
+}
+
+model Country {
+  code       String  @id @db.VarChar(8)
+  name       String  @db.VarChar(120)
+  iso2       String? @map("iso2") @db.Char(2)
+  iso3       String? @map("iso3") @db.Char(3)
+  isoNumeric String? @map("iso_numeric") @db.Char(3)
+  latitude   Float?  @map("latitude")
+  longitude  Float?  @map("longitude")
+
+  exportRecords ExportRecord[] @relation("ExportCountry")
+  importRecords ImportRecord[] @relation("ImportCountry")
+
+  @@index([name])
+  @@map("country")
+}
+
+model GeoZone {
+  id   Int     @id @default(autoincrement())
+  code String? @db.VarChar(8)
+  name String  @unique @db.VarChar(160)
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@map("geoeconomic_zone")
+}
+
+model TradeBloc {
+  id   Int    @id @default(autoincrement())
+  name String @unique @db.VarChar(160)
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@map("trade_bloc")
+}
+
+model Department {
+  code String @id @db.VarChar(4)
+  name String @db.VarChar(80)
+
+  exportRecords  ExportRecord[]
+  importRecords  ImportRecord[]
+  customsOffices CustomsOffice[]
+
+  @@map("department")
+}
+
+model CustomsOffice {
+  id             Int     @id @default(autoincrement())
+  scope          String  @db.VarChar(8) // EXPORT | IMPORT
+  code           String  @db.VarChar(8)
+  name           String  @db.VarChar(160)
+  departmentCode String? @map("department_code") @db.VarChar(4)
+
+  department    Department?    @relation(fields: [departmentCode], references: [code])
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@unique([scope, code])
+  @@index([departmentCode])
+  @@map("customs_office")
+}
+
+model TransportMode {
+  id    Int    @id @default(autoincrement())
+  scope String @db.VarChar(8)
+  code  String @db.VarChar(8)
+  name  String @db.VarChar(120)
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@unique([scope, code])
+  @@map("transport_mode")
+}
+
+model Route {
+  id    Int    @id @default(autoincrement())
+  scope String @db.VarChar(8)
+  code  String @db.VarChar(8)
+  name  String @db.VarChar(160)
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@unique([scope, code])
+  @@map("route")
+}
+
+model CustomsFlow {
+  code String @id @db.VarChar(4)
+  name String @db.VarChar(80)
+
+  exportRecords ExportRecord[]
+
+  @@map("customs_flow")
+}
+
+// ─────────────────────────────────────────────────────────────
+// DIMENSIONES DE CLASIFICACIÓN DE PRODUCTO
+// ─────────────────────────────────────────────────────────────
+
+model NandinaChapter {
+  code        String @id @db.VarChar(4)
+  description String @db.Text
+
+  nandinas Nandina[]
+
+  @@map("nandina_chapter")
+}
+
+model NandinaSection {
+  code        String @id @db.VarChar(4)
+  description String @db.Text
+
+  nandinas Nandina[]
+
+  @@map("nandina_section")
+}
+
+model Nandina {
+  code        String  @id @db.VarChar(12)
+  description String  @db.Text
+  chapterCode String? @map("chapter_code") @db.VarChar(4)
+  sectionCode String? @map("section_code") @db.VarChar(4)
+
+  chapter NandinaChapter? @relation(fields: [chapterCode], references: [code])
+  section NandinaSection? @relation(fields: [sectionCode], references: [code])
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@index([chapterCode])
+  @@index([sectionCode])
+  @@map("nandina")
+}
+
+model Cuci {
+  code        String @id @db.VarChar(8)
+  description String @db.Text
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@map("cuci")
+}
+
+model Gce {
+  code        String @id @db.VarChar(8)
+  description String @db.Text
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@map("gce")
+}
+
+model Ciiu {
+  code        String @id @db.VarChar(10)
+  description String @db.Text
+
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@map("ciiu")
+}
+
+model Cuode {
+  code        String @id @db.VarChar(8)
+  description String @db.Text
+
+  importRecords ImportRecord[]
+
+  @@map("cuode")
+}
+
+model EconomicActivity {
+  code           String  @id @db.VarChar(10)
+  classification String? @db.VarChar(120)
+  description    String  @db.Text
+
+  exportRecords ExportRecord[]
+
+  @@map("economic_activity")
+}
+
+model TradeCategory {
+  code        String  @id @db.VarChar(8)
+  description String  @db.VarChar(160)
+  groupName   String? @map("group_name") @db.VarChar(160)
+
+  exportRecords ExportRecord[]
+
+  @@map("trade_category")
+}
+
+// ─────────────────────────────────────────────────────────────
+// TABLAS DE HECHOS
+// ─────────────────────────────────────────────────────────────
+
+model ExportRecord {
+  id       BigInt  @id @default(autoincrement())
+  year     Int
+  month    Int
+  flowCode String? @map("flow_code") @db.VarChar(4)
+
+  sourceId        Int     @map("source_id")
+  countryCode     String  @map("country_code") @db.VarChar(8)
+  customsOfficeId Int?    @map("customs_office_id")
+  zoneId          Int?    @map("zone_id")
+  blocId          Int?    @map("bloc_id")
+  transportModeId Int?    @map("transport_mode_id")
+  routeId         Int?    @map("route_id")
+  departmentCode  String? @map("department_code") @db.VarChar(4)
+  nandinaCode     String  @map("nandina_code") @db.VarChar(12)
+  cuciCode        String? @map("cuci_code") @db.VarChar(8)
+  gceCode         String? @map("gce_code") @db.VarChar(8)
+  ciiuCode        String? @map("ciiu_code") @db.VarChar(10)
+  activityCode    String? @map("activity_code") @db.VarChar(10)
+  tntCode         String? @map("tnt_code") @db.VarChar(8)
+
+  grossWeightKg Decimal? @map("gross_weight_kg") @db.Decimal(20, 3)
+  netWeightKg   Decimal? @map("net_weight_kg") @db.Decimal(20, 3)
+  fineWeightKg  Decimal? @map("fine_weight_kg") @db.Decimal(20, 3)
+  fobValueUsd   Decimal  @default(0) @map("fob_value_usd") @db.Decimal(20, 2)
+
+  sourceBatchId Int?     @map("source_batch_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  period        Period            @relation(fields: [year, month], references: [year, month])
+  source        DataSource        @relation(fields: [sourceId], references: [id])
+  country       Country           @relation("ExportCountry", fields: [countryCode], references: [code])
+  customsOffice CustomsOffice?    @relation(fields: [customsOfficeId], references: [id])
+  zone          GeoZone?          @relation(fields: [zoneId], references: [id])
+  bloc          TradeBloc?        @relation(fields: [blocId], references: [id])
+  transportMode TransportMode?    @relation(fields: [transportModeId], references: [id])
+  route         Route?            @relation(fields: [routeId], references: [id])
+  department    Department?       @relation(fields: [departmentCode], references: [code])
+  nandina       Nandina           @relation(fields: [nandinaCode], references: [code])
+  cuci          Cuci?             @relation(fields: [cuciCode], references: [code])
+  gce           Gce?              @relation(fields: [gceCode], references: [code])
+  ciiu          Ciiu?             @relation(fields: [ciiuCode], references: [code])
+  activity      EconomicActivity? @relation(fields: [activityCode], references: [code])
+  tradeCategory TradeCategory?    @relation(fields: [tntCode], references: [code])
+  sourceBatch   ImportBatch?      @relation(fields: [sourceBatchId], references: [id], onDelete: SetNull)
+  flow          CustomsFlow?      @relation(fields: [flowCode], references: [code])
+
+  @@index([year, month])
+  @@index([year, countryCode])
+  @@index([year, nandinaCode])
+  @@index([countryCode])
+  @@index([nandinaCode])
+  @@index([departmentCode])
+  @@index([customsOfficeId])
+  @@index([sourceBatchId])
+  @@index([flowCode])
+  @@map("export_record")
+}
+
+model ImportRecord {
+  id    BigInt @id @default(autoincrement())
+  year  Int
+  month Int
+
+  sourceId        Int     @map("source_id")
+  countryCode     String  @map("country_code") @db.VarChar(8)
+  customsOfficeId Int?    @map("customs_office_id")
+  zoneId          Int?    @map("zone_id")
+  blocId          Int?    @map("bloc_id")
+  transportModeId Int?    @map("transport_mode_id")
+  routeId         Int?    @map("route_id")
+  departmentCode  String? @map("department_code") @db.VarChar(4)
+  nandinaCode     String  @map("nandina_code") @db.VarChar(12)
+  cuodeCode       String? @map("cuode_code") @db.VarChar(8)
+  cuciCode        String? @map("cuci_code") @db.VarChar(8)
+  gceCode         String? @map("gce_code") @db.VarChar(8)
+  ciiuCode        String? @map("ciiu_code") @db.VarChar(10)
+
+  grossWeightKg Decimal? @map("gross_weight_kg") @db.Decimal(20, 3)
+  cifValueUsd   Decimal  @default(0) @map("cif_value_usd") @db.Decimal(20, 2)
+  fobValueUsd   Decimal  @default(0) @map("fob_value_usd") @db.Decimal(20, 2)
+  cifValueBob   Decimal  @default(0) @map("cif_value_bob") @db.Decimal(20, 2)
+  dutiesBob     Decimal  @default(0) @map("duties_bob") @db.Decimal(20, 2)
+
+  sourceBatchId Int?     @map("source_batch_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  period        Period         @relation(fields: [year, month], references: [year, month])
+  source        DataSource     @relation(fields: [sourceId], references: [id])
+  country       Country        @relation("ImportCountry", fields: [countryCode], references: [code])
+  customsOffice CustomsOffice? @relation(fields: [customsOfficeId], references: [id])
+  zone          GeoZone?       @relation(fields: [zoneId], references: [id])
+  bloc          TradeBloc?     @relation(fields: [blocId], references: [id])
+  transportMode TransportMode? @relation(fields: [transportModeId], references: [id])
+  route         Route?         @relation(fields: [routeId], references: [id])
+  department    Department?    @relation(fields: [departmentCode], references: [code])
+  nandina       Nandina        @relation(fields: [nandinaCode], references: [code])
+  cuode         Cuode?         @relation(fields: [cuodeCode], references: [code])
+  cuci          Cuci?          @relation(fields: [cuciCode], references: [code])
+  gce           Gce?           @relation(fields: [gceCode], references: [code])
+  ciiu          Ciiu?          @relation(fields: [ciiuCode], references: [code])
+  sourceBatch   ImportBatch?   @relation(fields: [sourceBatchId], references: [id], onDelete: SetNull)
+
+  @@index([year, month])
+  @@index([year, countryCode])
+  @@index([year, nandinaCode])
+  @@index([countryCode])
+  @@index([nandinaCode])
+  @@index([departmentCode])
+  @@index([customsOfficeId])
+  @@index([sourceBatchId])
+  @@index([cuodeCode])
+  @@map("import_record")
+}
+
+// ─────────────────────────────────────────────────────────────
+// CONTROL DE CARGA
+// ─────────────────────────────────────────────────────────────
+
+model ImportBatch {
+  id           Int       @id @default(autoincrement())
+  fileName     String    @map("file_name") @db.VarChar(300)
+  fileSize     BigInt?   @map("file_size")
+  flowType     String    @map("flow_type") @db.VarChar(10)
+  sourceId     Int       @map("source_id")
+  status       String    @default("PENDING") @db.VarChar(20)
+  stage        String?   @db.VarChar(40)
+  rowsTotal    Int       @default(0) @map("rows_total")
+  rowsImported Int       @default(0) @map("rows_imported")
+  rowsSkipped  Int       @default(0) @map("rows_skipped")
+  error        String?   @db.Text
+  createdAt    DateTime  @default(now()) @map("created_at")
+  finishedAt   DateTime? @map("finished_at")
+
+  source        DataSource     @relation(fields: [sourceId], references: [id])
+  exportRecords ExportRecord[]
+  importRecords ImportRecord[]
+
+  @@index([createdAt])
+  @@map("import_batch")
+}

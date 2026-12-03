@@ -1,0 +1,21 @@
+# Dependencias y artefactos
+node_modules/
+frontend/.next/
+out/
+*.tsbuildinfo
+
+# Variables de entorno: viven en la raíz, nunca dentro de backend/ ni frontend/
+.env
+.env.local
+.env.*.local
+
+# Temporales de carga
+.tmp/
+*.log
+
+# Datos fuente (no se versionan)
+BD DEL INE/
+
+# Sistema
+.DS_Store
+Thumbs.db
