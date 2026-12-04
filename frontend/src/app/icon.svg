@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GEODATA">
+  <rect width="64" height="64" rx="14" fill="#148873" />
+  <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+    <circle cx="32" cy="30" r="16" />
+    <ellipse cx="32" cy="30" rx="7" ry="16" />
+    <path d="M16 30h32" />
+  </g>
+  <path d="M9 51c11 6 31 4 43-13" fill="none" stroke="#f0a93c" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M53 37.5 44 40.5l3.5 7z" fill="#f0a93c" />
+</svg>
