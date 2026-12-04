@@ -9,10 +9,12 @@ import {
   BarChart,
   CartesianGrid,
   LabelList,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  type BarShapeProps,
 } from "recharts";
 import { BarChart3, Weight, X } from "lucide-react";
 import { useFilterNav } from "@/components/analytics/map-filters";
@@ -379,7 +381,7 @@ export function ProductsMini({
         <rect
           x={-124}
           y={-8}
-          width={122}
+          width={134}
           height={16}
           rx={4}
           fill={isActive ? `${config.color}26` : "transparent"}
@@ -397,6 +399,35 @@ export function ProductsMini({
         >
           {label}
         </text>
+      </g>
+    );
+  };
+
+  /**
+   * Forma personalizada de la barra: dibuja la barra visible y, detrás, un
+   * rectángulo transparente que cubre toda la fila (mucho más grande que la
+   * barra de 13 px) para que el clic y el hover funcionen en cualquier punto
+   * del renglón. Se reutilizan los manejadores que Recharts pasa en los props
+   * para que el tooltip siga igual que con la forma por defecto.
+   */
+  const renderBarShape = (props: BarShapeProps): ReactNode => {
+    const { x = 0, y = 0, width = 0, height = 0, onClick, onMouseEnter, onMouseLeave } = props;
+    const centerY = y + height / 2;
+    const hitHeight = Math.max(16, height + 3);
+    return (
+      <g>
+        <rect
+          x={x}
+          y={centerY - hitHeight / 2}
+          width={Math.max(width, 6) + 5000}
+          height={hitHeight}
+          fill="transparent"
+          style={{ pointerEvents: "all", cursor: "pointer" }}
+          onClick={onClick}
+          onMouseEnter={onMouseEnter}
+          onMouseLeave={onMouseLeave}
+        />
+        <Rectangle {...props} />
       </g>
     );
   };
@@ -501,6 +532,7 @@ export function ProductsMini({
               fill={color}
               radius={[0, 6, 6, 0]}
               barSize={13}
+              shape={renderBarShape}
               onClick={handleBarClick}
             >
               <LabelList
