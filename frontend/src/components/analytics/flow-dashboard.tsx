@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, UploadCloud } from "lucide-react";
+import { UploadCloud } from "lucide-react";
 import { FLOWS } from "@/lib/constants";
 import type { Analytics, FilterOptions } from "@/types/analytics";
+import { BackToMapLink } from "@/components/analytics/back-to-map-link";
 import { MapBoard } from "@/components/analytics/map-board";
 import { PanelsProvider } from "@/components/analytics/panels-context";
 import { RecordsLink } from "@/components/analytics/records-link";
@@ -37,13 +38,7 @@ export function FlowDashboard({
   if (recordsOnly) {
     return (
       <main className="container-page py-8">
-        <Link
-          href={`${config.route}${baseParams ? `?${baseParams}` : ""}`}
-          className="mb-4 inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-card px-3 text-[11px] font-bold text-ink-700 shadow-sm transition hover:border-ink-300 hover:bg-white hover:text-ink-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Volver al mapa
-        </Link>
+        <BackToMapLink href={`${config.route}${baseParams ? `?${baseParams}` : ""}`} />
         <RecordsTable
           rows={analytics.records}
           flow={flow}
@@ -134,7 +129,7 @@ export function FlowDashboard({
         </div>
       </section>
 
-      <section className="container-page pt-6">
+      <section id="mapa" className="container-page scroll-mt-24 pt-6">
         <PanelsProvider>
         {/* La tarjeta del mapa rompe el margen del contenedor para ganar ancho */}
         <div className="surface -mx-4 overflow-hidden p-2 sm:-mx-6 lg:-mx-8">
