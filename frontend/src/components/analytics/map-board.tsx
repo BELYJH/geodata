@@ -227,7 +227,7 @@ export function MapBoard({
     trend: `${config.valueLabel} · ${filters.year ?? ""}`,
     partners: `${analytics.partners.length} socios · ordenados por ${config.valueShort}`,
     chapters: "Clic en un capítulo para explorarlo en todo el tablero",
-    products: `Clic en una barra para explorar el producto · ${config.valueShort}`,
+    products: `Clic en la fila del producto para explorarlo · ${config.valueShort}`,
   };
 
   const filterMeta: Record<FilterKey, { title: string; subtitle: string }> = {

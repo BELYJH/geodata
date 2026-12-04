@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Area,
@@ -353,6 +353,54 @@ export function ProductsMini({
     if (code) select(code === active ? "" : code);
   };
 
+  const shortByCode = new Map(data.map((d) => [d.code, d.short]));
+
+  /**
+   * Etiqueta del eje con zona clicable: igual que en el modal de capítulos,
+   * el clic se hace sobre la fila completa del producto y no sobre la barra,
+   * que es demasiado fina para apuntar con precisión.
+   */
+  const renderProductTick = (props: unknown): ReactNode => {
+    const { x, y, payload } = props as {
+      x?: number;
+      y?: number;
+      payload?: { value?: unknown };
+    };
+    const code = String(payload?.value ?? "");
+    const label = shortByCode.get(code) ?? code;
+    const isActive = code === active;
+    return (
+      <g
+        transform={`translate(${x ?? 0},${y ?? 0})`}
+        onClick={() => select(isActive ? "" : code)}
+        style={{ cursor: "pointer" }}
+      >
+        <title>{`${label} · clic para filtrar`}</title>
+        <rect
+          x={-124}
+          y={-8}
+          width={122}
+          height={16}
+          rx={4}
+          fill={isActive ? `${config.color}26` : "transparent"}
+          style={{ pointerEvents: "all" }}
+        />
+        <text
+          x={-5}
+          y={0}
+          textAnchor="end"
+          dominantBaseline="middle"
+          fontSize={8.5}
+          fontWeight={isActive ? 700 : 600}
+          fill={isActive ? config.color : "#7c9298"}
+          style={{ pointerEvents: "none" }}
+        >
+          {label}
+        </text>
+      </g>
+    );
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -412,9 +460,10 @@ export function ProductsMini({
             <XAxis type="number" hide />
             <YAxis
               type="category"
-              dataKey="short"
+              dataKey="code"
               width={126}
-              tick={{ fontSize: 8.5, fill: "#7c9298", fontWeight: 600 }}
+              interval={0}
+              tick={renderProductTick}
               axisLine={false}
               tickLine={false}
             />
