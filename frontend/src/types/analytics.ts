@@ -113,6 +113,7 @@ export interface Analytics {
     country: string | null;
     chapter: string | null;
     department: string | null;
+    customs?: string | null;
     q?: string | null;
     page: number;
   };
@@ -122,6 +123,8 @@ export interface Analytics {
   partners: PartnerRow[];
   products: ProductRow[];
   chapters: ChapterRow[];
+  /** Aduanas disponibles con los filtros activos (modal de Aduana). */
+  customs: Option[];
   map: MapDatum[];
   records: RecordRow[];
   totalRecords: number;

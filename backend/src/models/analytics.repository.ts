@@ -42,6 +42,7 @@ export interface AnalyticsFilters {
   country?: string | null;
   chapter?: string | null;
   department?: string | null;
+  customs?: string | null;
   q?: string | null;
   page?: number;
 }
@@ -52,12 +53,14 @@ function parseFilters(searchParams: Record<string, string | string[] | undefined
   const month = Number(one(searchParams.month));
   const page = Number(one(searchParams.page));
   const q = (one(searchParams.q) ?? "").trim().slice(0, 80);
+  const customsRaw = one(searchParams.customs) ?? "";
   return {
     year: Number.isFinite(year) && year > 1900 ? year : null,
     month: Number.isFinite(month) && month >= 1 && month <= 12 ? month : null,
     country: one(searchParams.country) || null,
     chapter: one(searchParams.chapter) || null,
     department: one(searchParams.department) || null,
+    customs: /^\d+$/.test(customsRaw) ? customsRaw : null,
     q: q || null,
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 1,
   };
@@ -83,6 +86,7 @@ function buildWhere(flow: Flow, filters: AnalyticsFilters): SqlFilter {
   if (filters.country) conditions.push(`f.country_code = ${add(filters.country)}`);
   if (filters.department) conditions.push(`f.department_code = ${add(filters.department)}`);
   if (filters.chapter) conditions.push(`n.chapter_code = ${add(filters.chapter)}`);
+  if (filters.customs) conditions.push(`f.customs_office_id = ${add(filters.customs)}`);
 
   return { conditions, params };
 }
@@ -365,9 +369,30 @@ export async function getAnalytics(flow: Flow, filters: AnalyticsFilters): Promi
       LEFT JOIN customs_office co ON co.id = f.customs_office_id
       ${recordsWhere}`;
 
+  // Aduanas disponibles con los filtros activos (sin aplicar el propio filtro
+  // de aduana, para poder cambiar de selección): refleja las aduanas por las
+  // que pasa el comercio del país/selección actual.
+  const customsScope: SqlFilter = activeFilters.customs
+    ? buildWhere(flow, { ...activeFilters, customs: null })
+    : { conditions, params };
+  const customsSql = `SELECT co.id::text AS value, co.name AS label
+      FROM customs_office co
+      WHERE EXISTS (
+        SELECT 1 FROM ${table} f
+        JOIN nandina n ON n.code = f.nandina_code
+        WHERE f.customs_office_id = co.id
+        ${
+          customsScope.conditions.length
+            ? `AND (${customsScope.conditions.join(" AND ")})`
+            : ""
+        }
+      )
+      ORDER BY co.name`;
+  const customsParams = customsScope.params;
+
   // mapSql reuses the same params but appends the WHERE fragment, so it must use
   // the original placeholder numbers (1..n), not new ones.
-  const [summary, trend, partners, products, chapters, map, records, recordsCount, countryCount] = await Promise.all([
+  const [summary, trend, partners, products, chapters, map, records, recordsCount, customsOptions, countryCount] = await Promise.all([
     pool.query<{ records: number; value: number; weight: number; countries: number }>(summarySql, params),
     pool.query<{ bucket: number; value: number; weight: number; records: number }>(trendSql, params),
     pool.query<{ code: string; name: string; value: number; weight: number; records: number }>(
@@ -403,6 +428,7 @@ export async function getAnalytics(flow: Flow, filters: AnalyticsFilters): Promi
       weight: number;
     }>(recordsSql, [...recordsParams, offset]),
     pool.query<{ records: number }>(recordsCountSql, recordsParams),
+    pool.query<{ value: string; label: string }>(customsSql, customsParams),
     countriesSql
       ? pool.query<{ countries: number }>(countriesSql, countriesScope!.params)
       : Promise.resolve({ rows: [] as Array<{ countries: number }> }),
@@ -495,6 +521,7 @@ export async function getAnalytics(flow: Flow, filters: AnalyticsFilters): Promi
       country: activeFilters.country ?? null,
       chapter: activeFilters.chapter ?? null,
       department: activeFilters.department ?? null,
+      customs: activeFilters.customs ?? null,
       q: activeFilters.q ?? null,
       page,
     },
@@ -504,6 +531,7 @@ export async function getAnalytics(flow: Flow, filters: AnalyticsFilters): Promi
     partners: partnerRows,
     products: productRows,
     chapters: chapterRows,
+    customs: customsOptions.rows.map((r) => ({ value: r.value, label: r.label })),
     map: mapRows,
     records: recordRows.slice(0, pageSize),
     totalRecords: recordsTotal,

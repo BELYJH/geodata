@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarRange, ChartLine, Globe2, Layers, MapPin, PackageSearch } from "lucide-react";
+import { CalendarRange, ChartLine, Globe2, Landmark, Layers, MapPin, PackageSearch } from "lucide-react";
 import { ChartWindow, type Rect } from "@/components/analytics/chart-window";
 import {
   ChapterFilterMini,
+  CustomsFilterMini,
   DepartmentFilterMini,
   YearFilterMini,
 } from "@/components/analytics/map-filters";
@@ -16,7 +17,7 @@ import type { Analytics, FilterOptions } from "@/types/analytics";
 import { cn } from "@/lib/cn";
 
 type ChartKey = "trend" | "partners" | "chapters" | "products";
-type FilterKey = "year" | "chapter" | "department";
+type FilterKey = "year" | "chapter" | "department" | "customs";
 type PanelKey = ChartKey | FilterKey;
 
 type BoardState = {
@@ -110,7 +111,7 @@ const isChartKey = (key: PanelKey): key is ChartKey =>
   key === "trend" || key === "partners" || key === "chapters" || key === "products";
 
 const isFilterKey = (key: PanelKey): key is FilterKey =>
-  key === "year" || key === "chapter" || key === "department";
+  key === "year" || key === "chapter" || key === "department" || key === "customs";
 
 export function MapBoard({
   analytics,
@@ -233,11 +234,13 @@ export function MapBoard({
     year: { title: "Año y mes", subtitle: "Gestión y periodo" },
     chapter: { title: "Capítulo arancelario", subtitle: "Sistema armonizado" },
     department: { title: "Departamento de origen", subtitle: "Filtro departamental" },
+    customs: { title: "Aduana", subtitle: "Oficinas aduaneras del flujo" },
   };
 
   const activeYear = filters.year ?? options.latestYear;
   const selectedChapter = options.chapters.find((c) => c.value === filters.chapter);
   const selectedDepartment = options.departments.find((d) => d.value === filters.department);
+  const selectedCustoms = analytics.customs.find((c) => c.value === filters.customs);
 
   const filterButtons: Array<{
     key: FilterKey;
@@ -268,6 +271,13 @@ export function MapBoard({
       icon: MapPin,
       value: selectedDepartment?.label ?? "Todos",
       active: Boolean(filters.department),
+    },
+    {
+      key: "customs",
+      label: "Aduana",
+      icon: Landmark,
+      value: selectedCustoms ? truncate(selectedCustoms.label, 22) : "Todas",
+      active: Boolean(filters.customs),
     },
   ];
 
@@ -447,6 +457,14 @@ export function MapBoard({
                   filters={filters}
                   accent={config.color}
                   onApplied={() => closePanel("department")}
+                />
+              )}
+              {key === "customs" && (
+                <CustomsFilterMini
+                  options={analytics.customs}
+                  filters={filters}
+                  accent={config.color}
+                  onApplied={() => closePanel("customs")}
                 />
               )}
             </ChartWindow>

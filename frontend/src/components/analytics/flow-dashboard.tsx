@@ -25,6 +25,7 @@ export function FlowDashboard({
     analytics.filters.country,
     analytics.filters.chapter,
     analytics.filters.department,
+    analytics.filters.customs,
     analytics.filters.month,
   ].filter(Boolean).length;
   const activeYear = analytics.filters.year ?? options.latestYear;

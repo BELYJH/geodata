@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { MONTHS } from "@/lib/format";
-import type { Analytics, FilterOptions } from "@/types/analytics";
+import type { Analytics, FilterOptions, Option } from "@/types/analytics";
 import { cn } from "@/lib/cn";
 
 type Filters = Analytics["filters"];
@@ -334,6 +334,91 @@ export function DepartmentFilterMini({
           );
         })}
       </div>
+      <PanelFooter pending={pending} accent={accent} onClose={onApplied} />
+    </div>
+  );
+}
+
+/**
+ * Aduanas disponibles con los filtros activos: si hay un país elegido, la
+ * lista muestra solo las aduanas por las que pasa el comercio con ese país.
+ */
+export function CustomsFilterMini({
+  options,
+  filters,
+  accent,
+  onApplied,
+}: {
+  options: Option[];
+  filters: Filters;
+  accent: string;
+  onApplied: () => void;
+}) {
+  const { apply, pending } = useFilterNav();
+  const [customs, setCustoms] = useState(filters.customs ?? "");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    setCustoms(filters.customs ?? "");
+  }, [filters.customs]);
+
+  const rows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return options;
+    return options.filter(
+      (c) => c.label.toLowerCase().includes(term) || c.value.toLowerCase().includes(term),
+    );
+  }, [options, search]);
+
+  const select = (value: string) => {
+    setCustoms(value);
+    apply({ customs: value || null });
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="shrink-0 border-b border-line/60 p-2.5">
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-300" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar aduana…"
+            aria-label="Buscar aduana"
+            className="h-7 w-full rounded-lg border border-line bg-paper pl-7 pr-2 text-[10.5px] font-medium text-ink-800 outline-none placeholder:text-ink-300 focus:border-ink-300"
+          />
+        </label>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-0.5 overflow-auto p-2">
+        <button
+          type="button"
+          onClick={() => select("")}
+          className={cn(optionBase, customs === "" ? "text-white" : "text-ink-700 hover:bg-paper")}
+          style={customs === "" ? { background: accent } : undefined}
+        >
+          Todas las aduanas
+        </button>
+        {rows.map((c) => {
+          const active = customs === c.value;
+          return (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => select(c.value)}
+              className={cn(optionBase, active ? "text-white" : "text-ink-700 hover:bg-paper")}
+              style={active ? { background: accent } : undefined}
+            >
+              <span className="min-w-0 flex-1 truncate">{c.label}</span>
+              {active && <Check className="h-3 w-3 shrink-0" />}
+            </button>
+          );
+        })}
+        {rows.length === 0 && (
+          <p className="px-2 py-3 text-[10.5px] text-ink-400">Sin coincidencias.</p>
+        )}
+      </div>
+
       <PanelFooter pending={pending} accent={accent} onClose={onApplied} />
     </div>
   );
