@@ -29,11 +29,10 @@ const PAD = 12;
 const GAP = 10;
 const TOP = 136;
 const BOTTOM = 56;
-const MIN_W = 280;
-const MIN_H = 220;
-const TARGET_W = 420;
-const TARGET_H = 340;
-const ROW_BUDGET = 340;
+const MIN_W = 260;
+const MIN_H = 200;
+const TARGET_W = 360;
+const TARGET_H = 250;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -46,12 +45,12 @@ const collides = (a: Rect, others: Rect[]) =>
       a.y + a.h + GAP > b.y,
   );
 
-function computeLayout(width: number, count: number) {
+function computeLayout(width: number) {
   const cols = width >= 1120 ? 3 : width >= 760 ? 2 : 1;
-  const rows = Math.max(1, Math.ceil(Math.max(count, 1) / cols));
-  const baseHeight = clamp(width * 0.56, 400, 720);
-  const neededHeight = TOP + BOTTOM + rows * ROW_BUDGET + GAP * (rows - 1);
-  return { cols, rows, height: Math.round(Math.max(baseHeight, neededHeight)) };
+  // El alto NO crece con la cantidad de ventanas: si una no encuentra
+  // espacio libre se superpone parcialmente y el usuario la acomoda.
+  const height = clamp(width * 0.6, 400, 780);
+  return { cols, height: Math.round(height) };
 }
 
 function findSpot(others: Rect[], width: number, height: number, cols: number): Rect {
@@ -68,7 +67,10 @@ function findSpot(others: Rect[], width: number, height: number, cols: number): 
     !collides(rect, others);
 
   if (others.length === 0) {
-    const preferred = cols >= 3 ? PAD + panelW + GAP : (width - panelW) / 2;
+    // Columna inicial según el ancho: izquierda con 2 columnas (para que
+    // quepa una segunda), centrada con 1, columna media con 3.
+    const preferred =
+      cols >= 3 ? PAD + panelW + GAP : cols === 1 ? (width - panelW) / 2 : PAD;
     const rect = {
       x: Math.round(clamp(preferred, PAD, Math.max(PAD, width - PAD - panelW))),
       y: TOP,
@@ -93,7 +95,15 @@ function findSpot(others: Rect[], width: number, height: number, cols: number): 
     }
   }
 
-  return { x: PAD, y: TOP, w: panelW, h: panelH };
+  // Sin espacio libre: se apilan escalonadas para que cada cabecera siga
+  // visible; el usuario luego las separa arrastrándolas a su gusto.
+  const offset = others.length * 18;
+  return {
+    x: Math.round(clamp(PAD + offset, PAD, Math.max(PAD, width - PAD - panelW))),
+    y: Math.round(clamp(TOP + offset, PAD, Math.max(PAD, height - PAD - panelH))),
+    w: panelW,
+    h: panelH,
+  };
 }
 
 const isChartKey = (key: PanelKey): key is ChartKey =>
@@ -132,7 +142,7 @@ export function MapBoard({
     return () => observer.disconnect();
   }, []);
 
-  const layout = useMemo(() => computeLayout(width || 1200, open.length), [width, open.length]);
+  const layout = useMemo(() => computeLayout(width || 1200), [width]);
 
   // Recompone la disposición al cambiar el tamaño del tablero para que las
   // ventanas sigan dentro del mapa y sin superponerse.
@@ -140,7 +150,7 @@ export function MapBoard({
     if (!width) return;
     setBoard((prev) => {
       if (!prev.open.length) return prev;
-      const nextLayout = computeLayout(width, prev.open.length);
+      const nextLayout = computeLayout(width);
       const placed: Rect[] = [];
       const nextRects: Partial<Record<PanelKey, Rect>> = {};
       for (const key of prev.open) {
@@ -150,7 +160,7 @@ export function MapBoard({
       }
       return { ...prev, rects: nextRects };
     });
-  }, [width, layout.height]);
+  }, [width]);
 
   const closePanel = (key: PanelKey) => {
     setBoard((prev) => {
@@ -176,7 +186,7 @@ export function MapBoard({
         };
       }
       const boardWidth = width || 1200;
-      const nextLayout = computeLayout(boardWidth, prev.open.length + 1);
+      const nextLayout = computeLayout(boardWidth);
       const others = prev.open
         .map((k) => prev.rects[k])
         .filter((rect): rect is Rect => Boolean(rect));

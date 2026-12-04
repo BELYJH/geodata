@@ -71,6 +71,8 @@ export function FlowDashboard({
         )}
       >
         <div className="container-page pt-7 sm:pt-9">
+          {/* El contenido se alinea con los extremos de la tarjeta del mapa */}
+          <div className="sm:-mx-6 lg:-mx-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-400">
               <Link href="/" className="transition hover:text-ink-800">
@@ -132,12 +134,13 @@ export function FlowDashboard({
               </p>
             )}
           </div>
+          </div>
         </div>
       </section>
 
       <section className="container-page pt-6">
         {/* La tarjeta del mapa rompe el margen del contenedor para ganar ancho */}
-        <div className="surface -mx-4 overflow-hidden p-2.5 sm:-mx-6 sm:p-3 lg:-mx-8">
+        <div className="surface -mx-4 overflow-hidden p-2 sm:-mx-6 lg:-mx-8">
           <div className="flex flex-wrap items-end justify-between gap-2 px-1.5 pb-3">
             <div>
               <h2 className="text-[15px] font-extrabold tracking-[-0.02em] text-ink-950">
