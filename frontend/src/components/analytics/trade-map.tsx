@@ -8,6 +8,7 @@ import type { FeatureCollection } from "geojson";
 import worldData from "world-atlas/countries-110m.json";
 import { ArrowUpRight, BarChart3, Maximize2, Minus, Plus, RotateCcw, Weight } from "lucide-react";
 import { BOLIVIA_COORDS, FLOWS, type Flow } from "@/lib/constants";
+import { usePanels } from "@/components/analytics/panels-context";
 import { formatNumber, formatUsdCompact, formatWeight, truncate } from "@/lib/format";
 import type { MapDatum } from "@/types/analytics";
 import { cn } from "@/lib/cn";
@@ -53,6 +54,7 @@ export function TradeMap({ data, flow }: { data: MapDatum[]; flow: Flow }) {
   } | null>(null);
   const movedRef = useRef(false);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { open: openPanels } = usePanels();
   const config = FLOWS[flow];
   const selectedCountryCode = searchParams.get("mapAction") === "records" ? searchParams.get("country") : null;
   const selectedRecordCountry = selectedCountryCode
@@ -580,6 +582,9 @@ export function TradeMap({ data, flow }: { data: MapDatum[]; flow: Flow }) {
             params.set("records", "1");
             params.delete("mapAction");
             params.delete("page");
+            // Lleva los modales abiertos para que al volver sigan en el mapa.
+            if (openPanels.length) params.set("panels", openPanels.join(","));
+            else params.delete("panels");
             return `${pathname}?${params.toString()}`;
           })()}
           target="_blank"

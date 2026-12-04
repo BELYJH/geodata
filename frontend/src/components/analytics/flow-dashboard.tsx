@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, UploadCloud } from "lucide-react";
+import { ArrowLeft, UploadCloud } from "lucide-react";
 import { FLOWS } from "@/lib/constants";
 import type { Analytics, FilterOptions } from "@/types/analytics";
 import { MapBoard } from "@/components/analytics/map-board";
+import { PanelsProvider } from "@/components/analytics/panels-context";
+import { RecordsLink } from "@/components/analytics/records-link";
 import { RecordsTable } from "@/components/analytics/records-table";
 import { cn } from "@/lib/cn";
 
@@ -31,14 +33,6 @@ export function FlowDashboard({
   ].filter(Boolean).length;
   const activeYear = analytics.filters.year ?? options.latestYear;
   const partialYear = options.partialYears.includes(activeYear);
-
-  // Registros de todos los socios (sin el filtro de país) en una ventana nueva.
-  const recordsParams = new URLSearchParams(baseParams);
-  recordsParams.delete("country");
-  recordsParams.delete("mapAction");
-  recordsParams.delete("page");
-  recordsParams.set("records", "1");
-  const recordsHref = `${config.route}?${recordsParams.toString()}`;
 
   if (recordsOnly) {
     return (
@@ -141,6 +135,7 @@ export function FlowDashboard({
       </section>
 
       <section className="container-page pt-6">
+        <PanelsProvider>
         {/* La tarjeta del mapa rompe el margen del contenedor para ganar ancho */}
         <div className="surface -mx-4 overflow-hidden p-2 sm:-mx-6 lg:-mx-8">
           <div className="flex flex-wrap items-end justify-between gap-2 px-1.5 pb-3">
@@ -156,20 +151,12 @@ export function FlowDashboard({
               <span className="chip border-line bg-paper text-ink-500">
                 {analytics.map.length} con coordenadas
               </span>
-              <a
-                href={recordsHref}
-                target="_blank"
-                rel="noreferrer"
-                title="Abrir la tabla de registros de todos los socios en una ventana nueva"
-                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-[11px] font-bold text-ink-700 shadow-sm transition hover:border-ink-300 hover:text-ink-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
-              >
-                Ver todos los registros
-                <ArrowUpRight className="h-3.5 w-3.5 text-ink-400" />
-              </a>
+              <RecordsLink baseParams={baseParams} route={config.route} />
             </div>
           </div>
           <MapBoard analytics={analytics} flow={flow} queryBase={baseParams} options={options} />
         </div>
+        </PanelsProvider>
 
       </section>
     </div>

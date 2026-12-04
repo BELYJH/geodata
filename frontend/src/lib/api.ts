@@ -18,7 +18,7 @@ const one = (value: string | string[] | undefined): string | undefined =>
 /** Construye el query string canónico que consumen los enlaces y filtros. */
 export function buildBaseQuery(searchParams: SearchParams): string {
   const params = new URLSearchParams();
-  for (const key of ["year", "month", "country", "chapter", "department", "customs", "product", "q"]) {
+  for (const key of ["year", "month", "country", "chapter", "department", "customs", "product", "q", "panels"]) {
     const value = one(searchParams[key]);
     if (value) params.set(key, value);
   }

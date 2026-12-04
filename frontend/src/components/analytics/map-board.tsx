@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CalendarRange, ChartLine, Globe2, Landmark, Layers, MapPin, PackageSearch } from "lucide-react";
 import { ChartWindow, type Rect } from "@/components/analytics/chart-window";
+import { usePanels } from "@/components/analytics/panels-context";
 import {
   ChapterFilterMini,
   CustomsFilterMini,
@@ -25,6 +27,23 @@ type BoardState = {
   rects: Partial<Record<PanelKey, Rect>>;
   stack: PanelKey[];
 };
+
+const PANEL_KEYS: readonly PanelKey[] = [
+  "trend",
+  "partners",
+  "chapters",
+  "products",
+  "year",
+  "chapter",
+  "department",
+  "customs",
+];
+
+/** Lee de la URL los modales abiertos (viajan en los enlaces de registros). */
+function parsePanels(raw: string | null): PanelKey[] {
+  if (!raw) return [];
+  return raw.split(",").filter((key): key is PanelKey => (PANEL_KEYS as readonly string[]).includes(key));
+}
 
 const PAD = 12;
 const GAP = 10;
@@ -127,9 +146,37 @@ export function MapBoard({
   const config = FLOWS[flow];
   const filters = analytics.filters;
   const rootRef = useRef<HTMLDivElement>(null);
+  const searchParams = useSearchParams();
+  const { setOpen: reportPanels } = usePanels();
   const [width, setWidth] = useState(0);
-  const [board, setBoard] = useState<BoardState>({ open: [], rects: {}, stack: [] });
+  // Los modales abiertos arrancan desde la URL: así regresan desde el
+  // visor de registros ("Volver al mapa") tal como se dejaron.
+  const [board, setBoard] = useState<BoardState>(() => {
+    const open = parsePanels(searchParams.get("panels"));
+    return { open, rects: {}, stack: [...open] };
+  });
   const { open, rects, stack } = board;
+
+  // Comparte los modales abiertos con los enlaces de registros.
+  useEffect(() => {
+    reportPanels(open);
+  }, [open, reportPanels]);
+
+  // Mantiene la URL en sintonía con los modales (sin recargar la página).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const current = params.get("panels") ?? "";
+    const next = open.join(",");
+    if (current === next) return;
+    if (next) params.set("panels", next);
+    else params.delete("panels");
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+  }, [open]);
 
   useEffect(() => {
     const element = rootRef.current;
