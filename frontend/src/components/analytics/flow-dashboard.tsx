@@ -136,7 +136,8 @@ export function FlowDashboard({
       </section>
 
       <section className="container-page pt-6">
-        <div className="surface overflow-hidden p-3.5 sm:p-4">
+        {/* La tarjeta del mapa rompe el margen del contenedor para ganar ancho */}
+        <div className="surface -mx-4 overflow-hidden p-2.5 sm:-mx-6 sm:p-3 lg:-mx-8">
           <div className="flex flex-wrap items-end justify-between gap-2 px-1.5 pb-3">
             <div>
               <h2 className="text-[15px] font-extrabold tracking-[-0.02em] text-ink-950">

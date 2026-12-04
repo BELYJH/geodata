@@ -49,7 +49,7 @@ const collides = (a: Rect, others: Rect[]) =>
 function computeLayout(width: number, count: number) {
   const cols = width >= 1120 ? 3 : width >= 760 ? 2 : 1;
   const rows = Math.max(1, Math.ceil(Math.max(count, 1) / cols));
-  const baseHeight = clamp(width * 0.53, 380, 660);
+  const baseHeight = clamp(width * 0.56, 400, 720);
   const neededHeight = TOP + BOTTOM + rows * ROW_BUDGET + GAP * (rows - 1);
   return { cols, rows, height: Math.round(Math.max(baseHeight, neededHeight)) };
 }
