@@ -114,6 +114,7 @@ export interface Analytics {
     chapter: string | null;
     department: string | null;
     customs?: string | null;
+    product?: string | null;
     q?: string | null;
     page: number;
   };

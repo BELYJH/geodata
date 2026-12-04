@@ -226,8 +226,8 @@ export function MapBoard({
   const subtitles: Record<ChartKey, string> = {
     trend: `${config.valueLabel} · ${filters.year ?? ""}`,
     partners: `${analytics.partners.length} socios · ordenados por ${config.valueShort}`,
-    chapters: "Concentración por capítulo del sistema armonizado",
-    products: `Partidas NANDINA con mayor ${config.valueShort}`,
+    chapters: "Clic en un capítulo para explorarlo en todo el tablero",
+    products: `Clic en una barra para explorar el producto · ${config.valueShort}`,
   };
 
   const filterMeta: Record<FilterKey, { title: string; subtitle: string }> = {
@@ -433,8 +433,12 @@ export function MapBoard({
               {key === "partners" && (
                 <PartnersMini partners={analytics.partners} flow={flow} queryBase={queryBase} />
               )}
-              {key === "chapters" && <ChaptersMini chapters={analytics.chapters} flow={flow} />}
-              {key === "products" && <ProductsMini products={analytics.products} flow={flow} />}
+              {key === "chapters" && (
+                <ChaptersMini chapters={analytics.chapters} flow={flow} filters={filters} />
+              )}
+              {key === "products" && (
+                <ProductsMini products={analytics.products} flow={flow} filters={filters} />
+              )}
               {key === "year" && (
                 <YearFilterMini
                   options={options}

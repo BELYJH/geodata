@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 
 type Filters = Analytics["filters"];
 
-function useFilterNav() {
+export function useFilterNav() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();

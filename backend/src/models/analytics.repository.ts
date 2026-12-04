@@ -43,6 +43,7 @@ export interface AnalyticsFilters {
   chapter?: string | null;
   department?: string | null;
   customs?: string | null;
+  product?: string | null;
   q?: string | null;
   page?: number;
 }
@@ -54,6 +55,7 @@ function parseFilters(searchParams: Record<string, string | string[] | undefined
   const page = Number(one(searchParams.page));
   const q = (one(searchParams.q) ?? "").trim().slice(0, 80);
   const customsRaw = one(searchParams.customs) ?? "";
+  const productRaw = one(searchParams.product) ?? "";
   return {
     year: Number.isFinite(year) && year > 1900 ? year : null,
     month: Number.isFinite(month) && month >= 1 && month <= 12 ? month : null,
@@ -61,6 +63,7 @@ function parseFilters(searchParams: Record<string, string | string[] | undefined
     chapter: one(searchParams.chapter) || null,
     department: one(searchParams.department) || null,
     customs: /^\d+$/.test(customsRaw) ? customsRaw : null,
+    product: /^\d{2,14}$/.test(productRaw) ? productRaw : null,
     q: q || null,
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 1,
   };
@@ -87,6 +90,7 @@ function buildWhere(flow: Flow, filters: AnalyticsFilters): SqlFilter {
   if (filters.department) conditions.push(`f.department_code = ${add(filters.department)}`);
   if (filters.chapter) conditions.push(`n.chapter_code = ${add(filters.chapter)}`);
   if (filters.customs) conditions.push(`f.customs_office_id = ${add(filters.customs)}`);
+  if (filters.product) conditions.push(`f.nandina_code = ${add(filters.product)}`);
 
   return { conditions, params };
 }
@@ -522,6 +526,7 @@ export async function getAnalytics(flow: Flow, filters: AnalyticsFilters): Promi
       chapter: activeFilters.chapter ?? null,
       department: activeFilters.department ?? null,
       customs: activeFilters.customs ?? null,
+      product: activeFilters.product ?? null,
       q: activeFilters.q ?? null,
       page,
     },

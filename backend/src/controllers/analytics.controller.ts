@@ -23,7 +23,7 @@ export async function loadAnalyticsPage(flow: Flow, searchParams: SearchParams):
 export function buildBaseQuery(searchParams: SearchParams): string {
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const params = new URLSearchParams();
-  for (const key of ["year", "month", "country", "chapter", "department", "customs", "q"]) {
+  for (const key of ["year", "month", "country", "chapter", "department", "customs", "product", "q"]) {
     const value = one(searchParams[key]);
     if (value) params.set(key, value);
   }
